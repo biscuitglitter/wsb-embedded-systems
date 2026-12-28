@@ -748,7 +748,14 @@ bool sdlogUploadPending() {
                       static_cast<size_t>(samples + rejected) == dataRows &&
                       (duplicate ? inserted == 0 : inserted == samples);
     if (consistent) {
-      uploadOk = true;
+      // Keep the source CSV when the server accepted only part of it. A 2xx
+      // response still includes rejected rows in the accounting, but those
+      // rows are not stored and must not be silently deleted from the device.
+      uploadOk = rejected == 0;
+      terminal = rejected > 0;
+      if (terminal) {
+        netLogEvent("WARN", "sd", "Ride upload had rejected rows; parked CSV for review");
+      }
     } else {
       Serial.printf("[REC] ride response inconsistent (%s, rows=%u): %s\n",
                     err.c_str(), static_cast<unsigned>(dataRows), resp.c_str());

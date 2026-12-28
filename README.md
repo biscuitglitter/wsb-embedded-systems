@@ -88,8 +88,9 @@ tab. The firmware writes samples to `/ride_YYYYMMDD_HHMMSS.csv` and uploads
 completed files at most once per minute while Wi-Fi is available. After the
 server confirms every row, the firmware removes the card copy. If removal fails,
 it renames the file `.csv.done` and prunes it later. The firmware parks
-permanent rejections as `.csv.bad`, and empty, oversized, header-only or
-over-20,000-row files as `.csv.big`. It retries HTTP 401/403/408/429, so
+permanent rejections and uploads with rejected rows as `.csv.bad`. Empty,
+oversized, header-only or over-20,000-row files are parked as `.csv.big`. It
+retries HTTP 401/403/408/429, so
 re-provisioning a device recovers queued rides. The recorder needs a valid UTC
 clock (NTP or GPS UTC). The firmware leaves PM columns empty until a
 particulate-matter driver exists.
