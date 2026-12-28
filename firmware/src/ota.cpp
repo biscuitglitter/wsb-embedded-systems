@@ -3,6 +3,7 @@
 #include <HTTPClient.h>
 #include <Update.h>
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <esp_ota_ops.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
@@ -11,6 +12,7 @@
 #include "config.h"
 #include "net.h"
 #include "sdlog.h"
+#include "server_tls.h"
 #include "ui.h"
 
 namespace {
@@ -118,10 +120,11 @@ bool otaPollHttpUpdate(const DeviceCredentials& cred) {
 
   // If no explicit path was supplied, query /api/device/firmware/latest first.
   if (path[0] == '\0') {
-    WiFiClient metaClient;
+    WiFiClientSecure metaClient;
+    metaClient.setCACert(SERVER_ROOT_CA);
     HTTPClient metaHttp;
     char metaUrl[160];
-    snprintf(metaUrl, sizeof(metaUrl), "http://%s:%d/api/device/firmware/latest", SERVER_HOST, HTTP_PORT);
+    snprintf(metaUrl, sizeof(metaUrl), "https://%s:%d/api/device/firmware/latest", SERVER_HOST, HTTPS_PORT);
     metaHttp.setTimeout(5000);
     if (metaHttp.begin(metaClient, metaUrl)) {
       metaHttp.addHeader("X-Device-Id", cred.device_id);
@@ -148,13 +151,18 @@ bool otaPollHttpUpdate(const DeviceCredentials& cred) {
 
   setStatus(true, 0, ver, "Connecting to server...", "");
   char url[192];
-  if (strncmp(path, "http://", 7) == 0 || strncmp(path, "https://", 8) == 0) {
+  if (strncmp(path, "http://", 7) == 0) {
+    setStatus(false, 0, ver, "", "Insecure OTA URL rejected");
+    netLogEvent("ERROR", "ota_error", "Rejected insecure HTTP firmware URL");
+    return false;
+  } else if (strncmp(path, "https://", 8) == 0) {
     snprintf(url, sizeof(url), "%s", path);
   } else {
-    snprintf(url, sizeof(url), "http://%s:%d%s", SERVER_HOST, HTTP_PORT, path);
+    snprintf(url, sizeof(url), "https://%s:%d%s", SERVER_HOST, HTTPS_PORT, path);
   }
 
-  WiFiClient client;
+  WiFiClientSecure client;
+  client.setCACert(SERVER_ROOT_CA);
   HTTPClient http;
   http.setTimeout(15000);
   http.setReuse(false);

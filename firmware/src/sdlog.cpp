@@ -7,6 +7,7 @@
 #include <SD.h>
 #include <SPI.h>
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <atomic>
 #include <cstdio>
 #include <cstring>
@@ -18,6 +19,7 @@
 #include "gps.h"
 #include "net.h"
 #include "settings.h"
+#include "server_tls.h"
 
 namespace {
 
@@ -696,9 +698,10 @@ bool sdlogUploadPending() {
     return false;
   }
 
-  WiFiClient client;
+  WiFiClientSecure client;
+  client.setCACert(SERVER_ROOT_CA);
   HTTPClient http;
-  String url = String("http://") + SERVER_HOST + ":" + String(HTTP_PORT) +
+  String url = String("https://") + SERVER_HOST + ":" + String(HTTPS_PORT) +
                "/api/devices/" + cred.device_id + "/rides";
   http.setTimeout(15000);
   http.setReuse(false);

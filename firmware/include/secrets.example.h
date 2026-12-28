@@ -5,8 +5,8 @@
 #define WIFI_PASS "YOUR_WIFI_PASSWORD"
 
 // Server & MQTT broker
-#define SERVER_HOST "164.92.227.240"
-#define HTTP_PORT 80
+#define SERVER_HOST "wsbtelemetry.pl"
+#define HTTPS_PORT 443
 #define MQTT_PORT 1883
 
 // Device credentials

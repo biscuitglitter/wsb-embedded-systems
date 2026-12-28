@@ -5,6 +5,7 @@
 #include <PubSubClient.h>
 #include <WiFi.h>
 #include <WiFiClient.h>
+#include <WiFiClientSecure.h>
 #include <atomic>
 #include <ctime>
 #include <freertos/FreeRTOS.h>
@@ -19,6 +20,7 @@
 #include "portal.h"
 #include "power.h"
 #include "sdlog.h"
+#include "server_tls.h"
 #include "settings.h"
 #include "telemetry.h"
 #include "ui.h"
@@ -280,10 +282,11 @@ void mqttCallback(char* topic, uint8_t* payload, unsigned int length) {
 }
 
 bool bootstrapDeviceHttp(const DeviceCredentials& cred) {
-  WiFiClient client;
+  WiFiClientSecure client;
+  client.setCACert(SERVER_ROOT_CA);
   HTTPClient http;
   char url[128];
-  snprintf(url, sizeof(url), "http://%s:%d/api/device/bootstrap", SERVER_HOST, HTTP_PORT);
+  snprintf(url, sizeof(url), "https://%s:%d/api/device/bootstrap", SERVER_HOST, HTTPS_PORT);
 
   JsonDocument reqDoc;
   reqDoc["mac"] = WiFi.macAddress();
@@ -412,10 +415,11 @@ bool fetchBootConfigHttp(const DeviceCredentials& cred) {
     return false;
   }
 
-  WiFiClient client;
+  WiFiClientSecure client;
+  client.setCACert(SERVER_ROOT_CA);
   HTTPClient http;
   char url[128];
-  snprintf(url, sizeof(url), "http://%s:%d/api/device/config", SERVER_HOST, HTTP_PORT);
+  snprintf(url, sizeof(url), "https://%s:%d/api/device/config", SERVER_HOST, HTTPS_PORT);
 
   http.setTimeout(4000);
   http.setReuse(false);
@@ -476,10 +480,11 @@ bool postGpsConsentHttp(const DeviceCredentials& cred) {
   String body;
   serializeJson(doc, body);
 
-  WiFiClient client;
+  WiFiClientSecure client;
+  client.setCACert(SERVER_ROOT_CA);
   HTTPClient http;
   char url[128];
-  snprintf(url, sizeof(url), "http://%s:%d/api/device/gps-consent", SERVER_HOST, HTTP_PORT);
+  snprintf(url, sizeof(url), "https://%s:%d/api/device/gps-consent", SERVER_HOST, HTTPS_PORT);
   http.setTimeout(5000);
   http.setReuse(false);
   if (!http.begin(client, url)) {
@@ -505,10 +510,11 @@ bool postBatchHttp(const DeviceCredentials& cred, const TelemetrySample* samples
     return false;
   }
 
-  WiFiClient client;
+  WiFiClientSecure client;
+  client.setCACert(SERVER_ROOT_CA);
   HTTPClient http;
   char url[128];
-  snprintf(url, sizeof(url), "http://%s:%d/api/ingest", SERVER_HOST, HTTP_PORT);
+  snprintf(url, sizeof(url), "https://%s:%d/api/ingest", SERVER_HOST, HTTPS_PORT);
 
   http.setTimeout(5000);
   http.setReuse(false);

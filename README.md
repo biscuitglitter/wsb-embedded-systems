@@ -30,11 +30,16 @@ cd web && npm run dev     # Vite dev server
 
 Firmware builds need `include/secrets.h`, which git ignores. `make
 build-firmware` copies `secrets.example.h` when `secrets.h` is missing. Edit the
-copy before flashing:
+copy before flashing. Device HTTP requests use HTTPS and validate the API
+certificate against the ISRG Root X1 CA in `firmware/include/server_tls.h`, so
+`SERVER_HOST` must match a host covered by that certificate:
 
 ```bash
 make build-firmware       # cd firmware && pio run -e cyd
 ```
+
+The firmware still connects to MQTT on port 1883. MQTT transport security is
+not changed here.
 
 ### Container stack
 
