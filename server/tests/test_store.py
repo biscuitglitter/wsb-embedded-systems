@@ -79,19 +79,17 @@ def test_telemetry_insert_and_dedupe(database):  # noqa: ARG001
     assert device["fw"] == "1.2.0"
 
 
-@pytest.mark.xfail(
-    reason="SQLite UNIQUE(device_id, ts, seq) treats NULL seq values as distinct, "
-           "so telemetry without a seq is not deduplicated (known limitation)",
-    strict=True,
-)
 def test_telemetry_without_seq_is_deduped(database):  # noqa: ARG001
     store.create_device(DEVICE, name="Store CYD")
     rec = _record()
     rec["seq"] = None
-    store.store_telemetry([rec])
-    store.store_telemetry([rec])
+    assert store.store_telemetry([rec, rec]) == 1
+    assert store.store_telemetry([rec]) == 0
 
-    assert db.one("SELECT COUNT(*) AS n FROM telemetry")["n"] == 1
+    same_timestamp_with_seq = _record(seq=2)
+    assert store.store_telemetry([same_timestamp_with_seq]) == 1
+
+    assert db.one("SELECT COUNT(*) AS n FROM telemetry")["n"] == 2
 
 
 def test_store_telemetry_updates_device_metadata(database):  # noqa: ARG001

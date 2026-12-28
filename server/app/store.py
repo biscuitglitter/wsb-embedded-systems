@@ -292,7 +292,20 @@ def store_telemetry(records: list[dict]) -> int:
     now = utcnow_iso()
     with db.transaction() as conn:
         for r in records:
-            inserted += conn.execute(_INSERT_TELEMETRY, r).rowcount
+            if r["seq"] is None:
+                # SQLite considers NULL values distinct in UNIQUE indexes, so
+                # the regular (device_id, ts, seq) index cannot dedupe these.
+                duplicate = conn.execute(
+                    "SELECT 1 FROM telemetry WHERE device_id = ? AND ts = ? AND seq IS NULL LIMIT 1",
+                    (r["device_id"], r["ts"]),
+                ).fetchone()
+                if duplicate:
+                    rowcount = 0
+                else:
+                    rowcount = conn.execute(_INSERT_TELEMETRY, r).rowcount
+            else:
+                rowcount = conn.execute(_INSERT_TELEMETRY, r).rowcount
+            inserted += rowcount
             conn.execute(
                 """UPDATE devices SET last_seen = ?, online = 1, fw = COALESCE(?, fw),
                      cfg_version = COALESCE(?, cfg_version) WHERE id = ?""",
